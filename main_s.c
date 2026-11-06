@@ -1,6 +1,8 @@
 #include<stdio.h>
 #include<stdlib.h>
 #include<unistd.h>
+#include<string.h>
+#include<stdbool.h>
 typedef struct Screening {
     int id;                    // unique screening identifier
     char date[11];             // "DD/MM/YYYY"
@@ -78,3 +80,101 @@ void deleteMovie(int id){
     printf("Movie not found !!!");
     return;
 }
+void searchMovie(void){
+    char title[100];
+    printf("Enter movie title to search: ");
+    scanf(" %[^\n]s", title);
+    Movie *curr = head;
+    while(curr!=NULL){
+        if (strcmp(strlwr(curr->title), strlwr(title)) == 0) {
+            printf("Movie found: ID=%d, Title=%s, Genre=%s, Duration=%d minutes\n", curr->id, curr->title, curr->genre, curr->duration);
+            return;
+        }
+        curr = curr->next;
+    }
+    printf("Movie not found !!!");
+    return;
+}
+Movie *findMovieById(int id) {
+    Movie *curr = head;
+    while (curr != NULL) {
+        if (curr->id == id) {
+            return curr;
+        }
+        curr = curr->next;
+    }
+    return NULL;
+}
+void addMovieScreening(void) {
+    Movie *curr ;
+    int movieId;
+    printf("Enter movie ID to add screening: ");
+    scanf("%d", &movieId);
+    curr = findMovieById(movieId);
+    if (curr == NULL) {
+        printf("Movie not found !!!");
+        return;
+    }
+    Screening *newScreening = (Screening *)malloc(sizeof(Screening));
+    if (newScreening == NULL) {
+        printf("Memory allocation failed\n");
+        return;
+    }
+    printf("Enter screening ID: ");
+    bool found = false;
+    do{
+        scanf("%d", &newScreening->id);
+        found = false;
+        Screening *s = curr->screenings;
+        while(s!=NULL){
+            if (s->id == newScreening->id) {
+                printf("A screening with this id already exists for this movie. Enter a different screening ID: ");
+                found = true;
+                break;
+                }
+            s = s->next;
+            } 
+    }while (found == true);
+    printf("Enter screening date (DD/MM/YYYY): ");
+    scanf("%s", newScreening->date);
+    printf("Enter screening time (HH:MM): ");
+    scanf("%s", newScreening->time);
+    printf("Enter screening capacity: ");
+    scanf("%d", &newScreening->capacity);
+    newScreening->availableSeats = newScreening->capacity;
+    newScreening->next = NULL;
+    if (curr->screenings == NULL) {
+        curr->screenings = newScreening;
+    } else {
+            Screening *last = curr->screenings;
+            while (last->next != NULL){
+                last = last->next;    
+            }
+            last->next = newScreening;
+            }
+            
+    printf("Screening added successfully\n");
+    return;
+    }
+    void modifyMovieScreening(void) {
+        int movieId, screeningId;
+        printf("Enter movie ID to modify screening: ");
+        scanf("%d", &movieId);
+        Movie *curr = findMovieById(movieId);
+        if (curr == NULL){
+            printf("Movie not found !!!!");
+        }
+        else{
+            printf("enter a screening id :  ");
+            scanf("%d",&screeningId);
+            Screening *curr_screen = curr->screenings;
+            while (curr_screen != NULL){
+                if (curr_screen->id == screeningId){
+                    printf("what do you want to change ");
+                    int choice ;
+                    scanf("%d",&choice);
+                    
+                }
+                curr_screen=curr_screen->next;
+            }
+        }
