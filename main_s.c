@@ -20,27 +20,29 @@ typedef struct Movie {
 } Movie;
 
 Movie *head = NULL;            // head of the movie list
-int addMovie(int id, const char *title, const char *genre, int duration) {
+int addMovie(void) {
     Movie *newMovie = (Movie *)malloc(sizeof(Movie));
     if (newMovie == NULL) {
     printf("Memory allocation failed\n");
     return 0;
     }
-    newMovie->id = id;
+    printf("Enter movie ID: ");
+    scanf("%d", &newMovie->id);
     Movie *curr = head;
     while (curr != NULL) {
-        if (curr->id == id) {
+        if (curr->id == newMovie->id) {
             printf("A movie with this id already exists\n");
             free(newMovie);
             return 0;
         }
         curr = curr->next;
     }
-    strncpy(newMovie->title, title, sizeof(newMovie->title) - 1);
-    newMovie->title[sizeof(newMovie->title) - 1] = '\0';
-    strncpy(newMovie->genre, genre, sizeof(newMovie->genre) - 1);
-    newMovie->genre[sizeof(newMovie->genre) - 1] = '\0';
-    newMovie->duration = duration;
+    printf("Enter movie title: ");
+    scanf(" %[^\n]s", newMovie->title);
+    printf("Enter movie genre: ");
+    scanf(" %[^\n]s", newMovie->genre);
+    printf("Enter movie duration (minutes): ");
+    scanf("%d", &newMovie->duration);
     newMovie->screenings = NULL;
     newMovie->next = head;
     head = newMovie;
@@ -75,4 +77,4 @@ void deleteMovie(int id){
     }
     printf("Movie not found !!!");
     return;
-}      // head of the movie list
+}
