@@ -61,7 +61,10 @@ int addMovie(void) {
     head = newMovie;
     return 1;
 }
-void deleteMovie(int id){
+void deleteMovie(){
+    int id;
+    printf("Enter movie ID to delete: ");
+    scanf("%d", &id);
     Movie *curr = head;
     Movie *prev = NULL;
     while(curr!=NULL){
@@ -336,4 +339,139 @@ void display_movies(void) {
         }
         curr = curr->next;
     }
+}
+void display_statistics(void) {
+    Movie *curr_movie = head;
+    Screening *curr_screen = NULL;
+    int count_movies = 0;
+    int count_screenings = 0;
+    int count_full_screenings = 0;
+    if (curr_movie == NULL) {
+        printf("No movies available.\n");
+        return;
+    }
+        while(curr_movie != NULL){
+            count_movies++;
+            curr_screen = curr_movie->screenings;
+            while(curr_screen != NULL){
+                count_screenings++;
+                if (curr_screen->availableSeats == 0) {
+                    count_full_screenings++;
+                }
+                curr_screen = curr_screen->next;
+            }
+            curr_movie = curr_movie->next;
+        }
+    printf("Statistics:\n");
+    printf("Total movies: %d\n", count_movies);
+    printf("Total screenings: %d\n", count_screenings);
+    printf("Full screenings: %d\n", count_full_screenings);
+}
+void freeMemory(void) {
+    Movie *curr_movie = head;
+    while (curr_movie != NULL) {
+        Screening *curr_screen = curr_movie->screenings;
+        while (curr_screen != NULL) {
+            Screening *temp_screen = curr_screen;
+            curr_screen = curr_screen->next;
+            free(temp_screen);
+        }
+        Movie *temp_movie = curr_movie;
+        curr_movie = curr_movie->next;
+        free(temp_movie);
+    }
+}
+void menu_movies_and_screening_mngmnt(void) {
+    int choice;
+    do {
+        printf("\n1. Add Movie\n");
+        printf("2. Delete Movie\n");
+        printf("3. Add Screening\n");
+        printf("4. Modify Screening\n");
+        printf("5. Reserve Seat\n");
+        printf("6. Cancel Reservation\n");
+        printf("7. Return to main menu\n");
+        printf("Enter your choice (1-7): ");
+
+        if (scanf("%d", &choice) != 1) {
+            while (getchar() != '\n');   // discard bad input
+            choice = 0;
+            printf("Invalid input.\n");
+            continue;
+        }
+
+        switch (choice) {
+            case 1: addMovie(); break;
+            case 2: deleteMovie(); break;
+            case 3: addMovieScreening(); break;
+            case 4: modifyMovieScreening(); break;
+            case 5: reserveSeat(); break;
+            case 6: cancel_reservation(); break;
+            case 7: printf("Returning to main menu.\n"); break;
+            default: printf("Invalid choice.\n");
+        }
+    } while (choice != 7);
+}
+void menu_filter_and_search_movies(void) {
+    int choice;
+    do {
+        printf("\n1. Search Movie by Title\n");
+        printf("2. Display All Screenings\n");
+        printf("3. Display Statistics\n");
+        printf("4. Return to Main Menu\n");
+        printf("Enter your choice (1-4): ");
+
+        if (scanf("%d", &choice) != 1) {
+            while (getchar() != '\n');   // discard bad input
+            choice = 0;
+            printf("Invalid input.\n");
+            continue;
+        }
+
+        switch (choice) {
+            case 1:
+                searchMovie();
+                break;
+            case 2:
+                display_screening();
+                break;
+            case 3:
+                display_statistics();
+                break;
+            case 4:
+                printf("Returning to main menu.\n");
+                break;
+            default:
+                printf("Invalid choice. Please try again.\n");
+        }
+    } while (choice != 4);
+}
+void main_menu() {
+    int choice;
+    do {
+        printf("\nMain Menu:\n");
+        printf("1. Movies and Screening Management\n");
+        printf("2. Filter and Search Movies\n");
+        printf("3. Exit\n");
+        printf("Enter your choice (1-3): ");
+        scanf("%d", &choice);
+        switch (choice) {
+            case 1:
+                menu_movies_and_screening_mngmnt();
+                break;
+            case 2:
+                menu_filter_and_search_movies();
+                break;
+            case 3:
+                printf("Exiting the program.\n");
+                freeMemory();
+                exit(0);
+            default:
+                printf("Invalid choice. Please try again.\n");
+        }
+    } while (1);
+}
+int main(void) {
+    main_menu();
+    return 0;
 }
