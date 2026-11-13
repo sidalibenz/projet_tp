@@ -3,6 +3,12 @@
 #include<unistd.h>
 #include<string.h>
 #include<stdbool.h>
+#define RESET   "\033[0m"
+#define BOLD    "\033[1m"
+#define RED     "\033[31m"
+#define GREEN   "\033[32m"
+#define YELLOW  "\033[33m"
+#define CYAN    "\033[36m"
 typedef struct {
     int day;
     int month;
@@ -13,7 +19,7 @@ typedef struct Time
     int hour;
     int min ;
 }Time;
-
+ 
 typedef struct Screening {
     int id;                    // unique screening identifier
     Date date;                 
@@ -22,7 +28,7 @@ typedef struct Screening {
     int availableSeats;        // <= capacity
     struct Screening *next;
 } Screening;
-
+ 
 typedef struct Movie {
     int id;                    // unique movie identifier
     char title[100];
@@ -31,22 +37,33 @@ typedef struct Movie {
     Screening *screenings;     // head of this movie's screening list
     struct Movie *next;
 } Movie;
-
+ 
 Movie *head = NULL;            // head of the movie list
-int addMovie(void) {
+int read_int(int *out) {
+    if (scanf("%d", out) == 1)
+        return 1;
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);   // discard bad input
+    return 0;
+}
+void addMovie(void) {
     Movie *newMovie = (Movie *)malloc(sizeof(Movie));
     if (newMovie == NULL) {
-    printf("Memory allocation failed\n");
-    return 0;
+    printf(RED"Memory allocation failed\n"RESET);
+    return;
     }
     printf("Enter movie ID: ");
-    scanf("%d", &newMovie->id);
+    if (!read_int(&newMovie->id)) {
+        printf(RED"Invalid input.\n"RESET);
+        free(newMovie);
+        return;
+    }
     Movie *curr = head;
     while (curr != NULL) {
         if (curr->id == newMovie->id) {
-            printf("A movie with this id already exists\n");
+            printf(RED"A movie with this id already exists\n"RESET);
             free(newMovie);
-            return 0;
+            return;
         }
         curr = curr->next;
     }
@@ -55,22 +72,30 @@ int addMovie(void) {
     printf("Enter movie genre: ");
     scanf(" %[^\n]s", newMovie->genre);
     printf("Enter movie duration (minutes): ");
-    scanf("%d", &newMovie->duration);
+    if (!read_int(&newMovie->duration)) {
+        printf(RED"Invalid input.\n"RESET);
+        free(newMovie);
+        return;
+    }
     newMovie->screenings = NULL;
     newMovie->next = head;
     head = newMovie;
-    return 1;
+    printf(GREEN"Movie added successfully\n"RESET);
+    return; 
 }
 void deleteMovie(){
     int id;
     printf("Enter movie ID to delete: ");
-    scanf("%d", &id);
+    if (!read_int(&id)) {
+        printf(RED"Invalid input.\n"RESET);
+        return;
+    }
     Movie *curr = head;
     Movie *prev = NULL;
     while(curr!=NULL){
         if (curr->id == id) {
             if (curr->screenings != NULL){
-                printf("Cannot delete: this movie still has screenings\n");
+                printf(RED"Cannot delete: this movie still has screenings\n"RESET);
                 return;
             }
             else {
@@ -81,17 +106,17 @@ void deleteMovie(){
                     prev->next=curr->next;
                 }
                 free(curr);
-                printf("Movie deleted successfully\n");
+                printf(GREEN"Movie deleted successfully\n"RESET);
                 return;
             }
         }
-
+ 
         else{
             prev=curr;
             curr=curr->next;
         }
     }
-    printf("Movie not found !!!");
+    printf(RED"Movie not found !!!\n"RESET);
     return;
 }
 void searchMovie(void){
@@ -101,12 +126,12 @@ void searchMovie(void){
     Movie *curr = head;
     while(curr!=NULL){
         if (strcmp(strlwr(curr->title), strlwr(title)) == 0) {
-            printf("Movie found: ID=%d, Title=%s, Genre=%s, Duration=%d minutes\n", curr->id, curr->title, curr->genre, curr->duration);
+            printf(GREEN"Movie found: ID=%d, Title=%s, Genre=%s, Duration=%d minutes\n"RESET, curr->id, curr->title, curr->genre, curr->duration);
             return;
         }
         curr = curr->next;
     }
-    printf("Movie not found !!!");
+    printf(RED"Movie not found !!!\n"RESET);
     return;
 }
 Movie *findMovieById(int id) {
@@ -133,26 +158,33 @@ void addMovieScreening(void) {
     Movie *curr ;
     int movieId;
     printf("Enter movie ID to add screening: ");
-    scanf("%d", &movieId);
+    if (!read_int(&movieId)) {
+        printf(RED"Invalid input.\n"RESET);
+        return;
+    }
     curr = findMovieById(movieId);
     if (curr == NULL) {
-        printf("Movie not found !!!");
+        printf(RED"Movie not found !!!\n"RESET);
         return;
     }
     Screening *newScreening = (Screening *)malloc(sizeof(Screening));
     if (newScreening == NULL) {
-        printf("Memory allocation failed\n");
+        printf(RED"Memory allocation failed\n"RESET);
         return;
     }
     printf("Enter screening ID: ");
     bool found = false;
     do{
-        scanf("%d", &newScreening->id);
+        if (!read_int(&newScreening->id)) {
+            printf(RED"Invalid input.\n"RESET);
+            free(newScreening);
+            return;
+        }
         found = false;
         Screening *s = curr->screenings;
         while(s!=NULL){
             if (s->id == newScreening->id) {
-                printf("A screening with this id already exists for this movie. Enter a different screening ID: ");
+                printf(RED"A screening with this id already exists for this movie. Enter a different screening ID: \n"RESET);
                 found = true;
                 break;
                 }
@@ -161,15 +193,37 @@ void addMovieScreening(void) {
     }while (found == true);
     printf("Enter screening date : \n");
     printf("enter the screeing day :");
-    scanf("%s", newScreening->date.day);
+    if (!read_int(&newScreening->date.day)) {
+        printf(RED"Invalid input.\n"RESET);
+        free(newScreening);
+        return;
+    }
     printf("\nenter the screening month : ");
-    scanf("%s", newScreening->date.month);
+    if (!read_int(&newScreening->date.month)) {
+        printf(RED"Invalid input.\n"RESET);
+        free(newScreening);
+        return;
+    }
     printf("enter the screening year : ");
-    scanf("%s", newScreening->date.year);
+    if (!read_int(&newScreening->date.year)) {
+        printf(RED"Invalid input.\n"RESET);
+        free(newScreening);
+        return;
+    }
     printf("Enter screening time (HH:MM): ");
-    scanf("%d:%d", &newScreening->time.hour, &newScreening->time.min);
+    if (scanf("%d:%d", &newScreening->time.hour, &newScreening->time.min) != 2) {
+        int c;
+        while ((c = getchar()) != '\n' && c != EOF);
+        printf(RED"Invalid input.\n"RESET);
+        free(newScreening);
+        return;
+    }
     printf("Enter screening capacity: ");
-    scanf("%d", &newScreening->capacity);
+    if (!read_int(&newScreening->capacity)) {
+        printf(RED"Invalid input.\n"RESET);
+        free(newScreening);
+        return;
+    }
     newScreening->availableSeats = newScreening->capacity;
     newScreening->next = NULL;
     if (curr->screenings == NULL) {
@@ -185,7 +239,7 @@ void addMovieScreening(void) {
     printf("Screening added successfully\n");
     return;
     }
-
+ 
     int verify_date(char date[11]){
         int d , m ,y;
         if (sscanf(date,"%d/%d/%d",&d,&m,&y) == 3){
@@ -200,37 +254,82 @@ int checkdate(int day , int month , int year){
     if (day < 1 || day > 31 || month < 1 || month > 12 || year < 2026){
         return 0;
     }
+    if(month == 1 || month == 3 || month == 5 || month == 7 || month == 8 || month == 10 || month == 12){
+        return 1;
+    }
+    else if (month == 4 || month == 6 || month == 9 || month == 11){
+        if (day >30){
+            return 0;
+        }
+        return 1;
+    }
+    else if (month == 2){
+        if ((year %4 ==0 && year %100 !=0) || (year %400==0)){
+            if (day >29){
+                return 0;
+            }
+            return 1;
+        }
+        else{
+            if (day >28){
+                return 0;
+            }
+            return 1;
+        }
+    }
+    return 1;
+}
+int check_time(int hour , int min){
+    if (hour < 0 || hour > 23 || min < 0 || min > 59){
+        printf(RED"invalid time !!!!" RESET);
+        return 0;
+    }
     return 1;
 }
 void modifyMovieScreening(void) {
     int movieId, screeningId;
     printf("Enter movie ID to modify screening: ");
-    scanf("%d", &movieId);
+    if (!read_int(&movieId)) {
+        printf(RED"Invalid input.\n"RESET);
+        return;
+    }
     Movie *curr = findMovieById(movieId);
     if (curr == NULL){
-        printf("Movie not found !!!!");
+        printf(RED"Movie not found !!!\n"RESET);
         return;
     }
     else{
         printf("enter a screening id :  ");
-        scanf("%d",&screeningId);
+        if (!read_int(&screeningId)) {
+            printf(RED"Invalid input.\n"RESET);
+            return;
+        }
         Screening *curr_screen = findScreeningById(curr, screeningId);
             if (curr_screen != NULL){
                 printf("what do you want to change press(1 for date 2 for hour) : ");
                 int choice ;
                 do {
                     printf("press 1 for date 2 for time : ");
-                    scanf("%d",&choice);
+                    if (!read_int(&choice)) choice = 0;
                 }while(choice != 1 && choice !=2);
                 if (choice == 1 ){
                     printf("enter the screeing day :");
-                    scanf("%s",curr_screen->date.day);
+                    if (!read_int(&curr_screen->date.day)) {
+                        printf(RED"Invalid input.\n"RESET);
+                        return;
+                    }
                     printf("\nenter the screening month : ");
-                    scanf("%s", curr_screen->date.month);
+                    if (!read_int(&curr_screen->date.month)) {
+                        printf(RED"Invalid input.\n"RESET);
+                        return;
+                    }
                     printf("enter the screening year : ");
-                    scanf("%s", curr_screen->date.year);
-                    if(checkdate(curr_screen->date.day , curr_screen->date.month , curr_screen->date.year) == 0){
-                        printf("invalid date !!!!");
+                    if (!read_int(&curr_screen->date.year)) {
+                        printf(RED"Invalid input.\n"RESET);
+                        return;
+                    }
+                    if(checkdate(curr_screen->date.day, curr_screen->date.month,curr_screen->date.year == 0)){
+                        printf(RED"invalid date !!!!" RESET);
                         return;
                     }
                     printf("screening date has been changed succesfully !!!");
@@ -238,7 +337,16 @@ void modifyMovieScreening(void) {
                 }
                 else{
                     printf("Enter new screening time (HH:MM): ");
-                    scanf("%d:%d", &curr_screen->time.hour, &curr_screen->time.min); 
+                    if (scanf("%d:%d", &curr_screen->time.hour, &curr_screen->time.min) != 2) {
+                        int c;
+                        while ((c = getchar()) != '\n' && c != EOF);
+                        printf(RED"Invalid input.\n"RESET);
+                        return;
+                    }
+                    if (check_time(curr_screen->time.hour, curr_screen->time.min) == 0) {
+                        printf(RED"invalid time !!!!" RESET);
+                        return;
+                    }
                     printf("screening time for the movie %s has been changed succesfully !!!",curr->title);
                     return;
                 }
@@ -251,45 +359,54 @@ void modifyMovieScreening(void) {
 void reserveSeat(void) {
     int movieId, screeningId;
     printf("Enter movie ID to reserve seat: ");
-    scanf("%d", &movieId);
+    if (!read_int(&movieId)) {
+        printf(RED"Invalid input.\n"RESET);
+        return;
+    }
     Movie *curr = findMovieById(movieId);
     if (curr == NULL) {
-        printf("Movie not found !!!");
+        printf(RED"Movie not found !!!\n"RESET);
         return;
     }
     printf("Enter screening ID to reserve seat: ");
-    scanf("%d", &screeningId);
+    if (!read_int(&screeningId)) {
+        printf(RED"Invalid input.\n"RESET);
+        return;
+    }
     Screening *curr_screen = findScreeningById(curr, screeningId);
     if (curr_screen != NULL) {
         if (curr_screen->availableSeats > 0) {
             printf("how many seats do you want to reserve : ");
             int seats;
-            scanf("%d", &seats);
+            if (!read_int(&seats)) {
+                printf(RED"Invalid input.\n"RESET);
+                return;
+            }
             if (seats <= curr_screen->availableSeats) {
                 curr_screen->availableSeats -= seats;
-                printf("Seats reserved successfully. Remaining seats: %d\n", curr_screen->availableSeats);
+                printf(GREEN"Seats reserved successfully. Remaining seats: %d\n"RESET, curr_screen->availableSeats);
             } else {
-                printf("Not enough available seats. Remaining seats: %d\n", curr_screen->availableSeats);
+                printf(RED"Not enough available seats. Remaining seats: %d\n"RESET, curr_screen->availableSeats);
             }
         } else {
-            printf("No available seats for this screening.\n");
+            printf(RED"No available seats for this screening.\n"RESET);
         }
     } else {
-    printf("Screening not found !!!");
+    printf(RED"Screening not found !!!\n"RESET);
 }
 }
-
+ 
 void display_screening (void){
     Movie *curr_movie = head;
     if (curr_movie == NULL) {
-        printf("No movies available.\n");
+        printf(RED"No movies available.\n"RESET);
         return;
     }
     while(curr_movie !=NULL){
         printf("MOVIE : %s\n", curr_movie->title);
         Screening *curr_screen = curr_movie->screenings;
         if (curr_screen == NULL) {
-            printf("  No screenings available for this movie.\n");
+            printf(RED"  No screenings available for this movie.\n"RESET);
         } else {
             while (curr_screen != NULL) {
                 if(curr_screen->availableSeats > 0){
@@ -306,26 +423,32 @@ void display_screening (void){
 void cancel_reservation(void) {
     int movieId, screeningId;
     printf("Enter movie ID to cancel reservation: ");
-    scanf("%d", &movieId);
+    if (!read_int(&movieId)) {
+        printf(RED"Invalid input.\n"RESET);
+        return;
+    }
     Movie *curr = findMovieById(movieId);
     if (curr == NULL) {
-        printf("Movie not found !!!");
+        printf(RED"Movie not found !!!\n"RESET);
         return;
     }
     printf("Enter screening ID to cancel reservation: ");
-    scanf("%d", &screeningId);
+    if (!read_int(&screeningId)) {
+        printf(RED"Invalid input.\n"RESET);
+        return;
+    }
     Screening *curr_screen = findScreeningById(curr, screeningId);
     if (curr_screen != NULL) {
        curr_screen->availableSeats=curr_screen->capacity;
-       printf("reservation has been canceled successfully !!!");
+       printf(GREEN"Reservation has been canceled successfully !!!\n"RESET);
     } else {
-        printf("Screening not found !!!");
+        printf(RED"Screening not found !!!\n"RESET);
     }
 }
 void display_movies(void) {
     Movie *curr = head;
     if (curr == NULL) {
-        printf("No movies available.\n");
+        printf(RED"No movies available.\n"RESET);
         return;
     }
     while (curr != NULL) {
@@ -347,7 +470,7 @@ void display_statistics(void) {
     int count_screenings = 0;
     int count_full_screenings = 0;
     if (curr_movie == NULL) {
-        printf("No movies available.\n");
+        printf(RED"No movies available.\n"RESET);
         return;
     }
         while(curr_movie != NULL){
@@ -384,22 +507,23 @@ void freeMemory(void) {
 void menu_movies_and_screening_mngmnt(void) {
     int choice;
     do {
-        printf("\n1. Add Movie\n");
-        printf("2. Delete Movie\n");
-        printf("3. Add Screening\n");
-        printf("4. Modify Screening\n");
-        printf("5. Reserve Seat\n");
-        printf("6. Cancel Reservation\n");
-        printf("7. Return to main menu\n");
+        printf(BOLD"\nMOVIES & SCREENINGS\n"RESET);
+        printf(CYAN"    |-- 1." RESET " Add Movie\n");
+        printf(CYAN"    |-- 2." RESET " Delete Movie\n");
+        printf(CYAN"    |-- 3." RESET " Add Screening\n");
+        printf(CYAN"    |-- 4." RESET " Modify Screening\n");
+        printf(CYAN"    |-- 5." RESET " Reserve Seat\n");
+        printf(CYAN"    |-- 6." RESET " Cancel Reservation\n");
+        printf(CYAN"    `-- 7." RESET " Return to main menu\n");
         printf("Enter your choice (1-7): ");
-
+ 
         if (scanf("%d", &choice) != 1) {
             while (getchar() != '\n');   // discard bad input
             choice = 0;
-            printf("Invalid input.\n");
+            printf(RED"Invalid input.\n"RESET);
             continue;
         }
-
+ 
         switch (choice) {
             case 1: addMovie(); break;
             case 2: deleteMovie(); break;
@@ -408,26 +532,27 @@ void menu_movies_and_screening_mngmnt(void) {
             case 5: reserveSeat(); break;
             case 6: cancel_reservation(); break;
             case 7: printf("Returning to main menu.\n"); break;
-            default: printf("Invalid choice.\n");
+            default: printf(RED"Invalid choice.\n"RESET);
         }
     } while (choice != 7);
 }
 void menu_filter_and_search_movies(void) {
     int choice;
     do {
-        printf("\n1. Search Movie by Title\n");
-        printf("2. Display All Screenings\n");
-        printf("3. Display Statistics\n");
-        printf("4. Return to Main Menu\n");
+        printf(BOLD"\nFILTER AND SEARCH MOVIES\n"RESET);
+        printf(CYAN"    |-- 1." RESET " Search Movie by Title\n");
+        printf(CYAN"    |-- 2." RESET " Display All Screenings\n");
+        printf(CYAN"    |-- 3." RESET " Display Statistics\n");
+        printf(CYAN"    `-- 4." RESET " Return to Main Menu\n");
         printf("Enter your choice (1-4): ");
-
+ 
         if (scanf("%d", &choice) != 1) {
-            while (getchar() != '\n');   // discard bad input
+            while (getchar() != '\n');
             choice = 0;
-            printf("Invalid input.\n");
+            printf(RED"Invalid input.\n"RESET);
             continue;
         }
-
+ 
         switch (choice) {
             case 1:
                 searchMovie();
@@ -442,19 +567,22 @@ void menu_filter_and_search_movies(void) {
                 printf("Returning to main menu.\n");
                 break;
             default:
-                printf("Invalid choice. Please try again.\n");
+                printf(RED"Invalid choice. Please try again.\n"RESET);
         }
     } while (choice != 4);
 }
 void main_menu() {
     int choice;
     do {
-        printf("\nMain Menu:\n");
-        printf("1. Movies and Screening Management\n");
-        printf("2. Filter and Search Movies\n");
-        printf("3. Exit\n");
+        printf(BOLD"\nMAIN MENU\n"RESET);
+        printf(CYAN"    |-- 1." RESET " Movies and Screening Management\n");
+        printf(CYAN"    |-- 2." RESET " Filter and Search Movies\n");
+        printf(CYAN"    `-- 3." RESET " Exit\n");
         printf("Enter your choice (1-3): ");
-        scanf("%d", &choice);
+        if (!read_int(&choice)) {
+            printf(RED"Invalid input.\n"RESET);
+            continue;
+        }
         switch (choice) {
             case 1:
                 menu_movies_and_screening_mngmnt();
@@ -467,7 +595,7 @@ void main_menu() {
                 freeMemory();
                 exit(0);
             default:
-                printf("Invalid choice. Please try again.\n");
+                printf(RED"Invalid choice. Please try again.\n"RESET);
         }
     } while (1);
 }
