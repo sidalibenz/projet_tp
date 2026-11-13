@@ -46,6 +46,52 @@ int read_int(int *out) {
     while ((c = getchar()) != '\n' && c != EOF);   // discard bad input
     return 0;
 }
+Movie *findMovieById(int id) {
+    Movie *curr = head;
+    while (curr != NULL) {
+        if (curr->id == id) {
+            return curr;
+        }
+        curr = curr->next;
+    }
+    return NULL;
+}
+int checkdate(int day , int month , int year){
+    if (day < 1 || day > 31 || month < 1 || month > 12 || year < 2026){
+        return 0;
+    }
+    if(month == 1 || month == 3 || month == 5 || month == 7 || month == 8 || month == 10 || month == 12){
+        return 1;
+    }
+    else if (month == 4 || month == 6 || month == 9 || month == 11){
+        if (day >30){
+            return 0;
+        }
+        return 1;
+    }
+    else if (month == 2){
+        if ((year %4 ==0 && year %100 !=0) || (year %400==0)){
+            if (day >29){
+                return 0;
+            }
+            return 1;
+        }
+        else{
+            if (day >28){
+                return 0;
+            }
+            return 1;
+        }
+    }
+    return 1;
+}
+int check_time(int hour , int min){
+    if (hour < 0 || hour > 23 || min < 0 || min > 59){
+        printf(RED"invalid time !!!!" RESET);
+        return 0;
+    }
+    return 1;
+}
 void addMovie(void) {
     Movie *newMovie = (Movie *)malloc(sizeof(Movie));
     if (newMovie == NULL) {
@@ -134,16 +180,6 @@ void searchMovie(void){
     printf(RED"Movie not found !!!\n"RESET);
     return;
 }
-Movie *findMovieById(int id) {
-    Movie *curr = head;
-    while (curr != NULL) {
-        if (curr->id == id) {
-            return curr;
-        }
-        curr = curr->next;
-    }
-    return NULL;
-}
 Screening *findScreeningById(Movie *movie, int screeningId) {
     Screening *curr = movie->screenings;
     while (curr != NULL) {
@@ -224,6 +260,11 @@ void addMovieScreening(void) {
         free(newScreening);
         return;
     }
+    if (newScreening->capacity <= 0) {
+        printf(RED"Capacity must be greater than zero.\n"RESET);
+        free(newScreening);
+        return;
+    }
     newScreening->availableSeats = newScreening->capacity;
     newScreening->next = NULL;
     if (curr->screenings == NULL) {
@@ -239,53 +280,6 @@ void addMovieScreening(void) {
     printf("Screening added successfully\n");
     return;
     }
- 
-    int verify_date(char date[11]){
-        int d , m ,y;
-        if (sscanf(date,"%d/%d/%d",&d,&m,&y) == 3){
-            if (d<1 || d>31 || m <1 || m >12 || y<2026){
-                return 0;
-            }
-            return 1;
-        }
-        return 0;
-    }
-int checkdate(int day , int month , int year){
-    if (day < 1 || day > 31 || month < 1 || month > 12 || year < 2026){
-        return 0;
-    }
-    if(month == 1 || month == 3 || month == 5 || month == 7 || month == 8 || month == 10 || month == 12){
-        return 1;
-    }
-    else if (month == 4 || month == 6 || month == 9 || month == 11){
-        if (day >30){
-            return 0;
-        }
-        return 1;
-    }
-    else if (month == 2){
-        if ((year %4 ==0 && year %100 !=0) || (year %400==0)){
-            if (day >29){
-                return 0;
-            }
-            return 1;
-        }
-        else{
-            if (day >28){
-                return 0;
-            }
-            return 1;
-        }
-    }
-    return 1;
-}
-int check_time(int hour , int min){
-    if (hour < 0 || hour > 23 || min < 0 || min > 59){
-        printf(RED"invalid time !!!!" RESET);
-        return 0;
-    }
-    return 1;
-}
 void modifyMovieScreening(void) {
     int movieId, screeningId;
     printf("Enter movie ID to modify screening: ");
@@ -305,34 +299,37 @@ void modifyMovieScreening(void) {
             return;
         }
         Screening *curr_screen = findScreeningById(curr, screeningId);
-            if (curr_screen != NULL){
-                printf("what do you want to change press(1 for date 2 for hour) : ");
-                int choice ;
-                do {
-                    printf("press 1 for date 2 for time : ");
-                    if (!read_int(&choice)) choice = 0;
-                }while(choice != 1 && choice !=2);
-                if (choice == 1 ){
-                    printf("enter the screeing day :");
-                    if (!read_int(&curr_screen->date.day)) {
-                        printf(RED"Invalid input.\n"RESET);
-                        return;
+        if (curr_screen != NULL){
+            printf("what do you want to change press(1 for date 2 for hour) : ");
+            int choice ;
+            printf("press 1 for date 2 for time : ");
+                
+            if (!read_int(&choice)) {
+                printf(RED"Invalid input.\n"RESET);
+                return;
+                }
+            if (choice == 1) {
+                printf("Enter screening date:\n");
+                printf("Enter the screening day: ");
+                if (!read_int(&curr_screen->date.day)) {
+                    printf(RED"Invalid input.\n"RESET);
+                    return;
                     }
-                    printf("\nenter the screening month : ");
-                    if (!read_int(&curr_screen->date.month)) {
-                        printf(RED"Invalid input.\n"RESET);
-                        return;
+                printf("Enter the screening month: ");
+                if (!read_int(&curr_screen->date.month)) {
+                    printf(RED"Invalid input.\n"RESET);
+                    return;
                     }
-                    printf("enter the screening year : ");
-                    if (!read_int(&curr_screen->date.year)) {
-                        printf(RED"Invalid input.\n"RESET);
-                        return;
+                printf("Enter the screening year: ");
+                if (!read_int(&curr_screen->date.year)) {
+                    printf(RED"Invalid input.\n"RESET);
+                    return;
                     }
-                    if(checkdate(curr_screen->date.day, curr_screen->date.month,curr_screen->date.year == 0)){
-                        printf(RED"invalid date !!!!" RESET);
-                        return;
+                if (checkdate(curr_screen->date.day, curr_screen->date.month, curr_screen->date.year) == 0) {
+                    printf(RED"Invalid date !!!!" RESET);
+                    return;
                     }
-                    printf("screening date has been changed succesfully !!!");
+                printf(GREEN"Screening date has been changed successfully !!!\n"RESET);
                     return;
                 }
                 else{
@@ -352,7 +349,7 @@ void modifyMovieScreening(void) {
                 }
             }
             
-        printf("screening not found (wrong Id) !!!!");
+        printf(RED"Screening not found (wrong Id) !!!!" RESET);
         return;
     }
 }
@@ -380,6 +377,10 @@ void reserveSeat(void) {
             int seats;
             if (!read_int(&seats)) {
                 printf(RED"Invalid input.\n"RESET);
+                return;
+            }
+            if (seats <= 0) {
+                printf(RED"Number of seats must be greater than zero.\n"RESET);
                 return;
             }
             if (seats <= curr_screen->availableSeats) {
