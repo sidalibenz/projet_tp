@@ -542,10 +542,11 @@ void menu_filter_and_search_movies(void) {
     do {
         printf(BOLD"\nFILTER AND SEARCH MOVIES\n"RESET);
         printf(CYAN"    |-- 1." RESET " Search Movie by Title\n");
-        printf(CYAN"    |-- 2." RESET " Display All Screenings\n");
-        printf(CYAN"    |-- 3." RESET " Display Statistics\n");
-        printf(CYAN"    `-- 4." RESET " Return to Main Menu\n");
-        printf("Enter your choice (1-4): ");
+        printf(CYAN"    |-- 2." RESET " Display All Movies\n");
+        printf(CYAN"    |-- 3." RESET " Display All Screenings\n");
+        printf(CYAN"    |-- 4." RESET " Display Statistics\n");
+        printf(CYAN"    `-- 5." RESET " Return to Main Menu\n");
+        printf("Enter your choice (1-5): ");
  
         if (scanf("%d", &choice) != 1) {
             while (getchar() != '\n');
@@ -558,19 +559,22 @@ void menu_filter_and_search_movies(void) {
             case 1:
                 searchMovie();
                 break;
-            case 2:
+            case 2 :
+            display_movies();
+            break;
+            case 3:
                 display_screening();
                 break;
-            case 3:
+            case 4:
                 display_statistics();
                 break;
-            case 4:
+            case 5:
                 printf("Returning to main menu.\n");
                 break;
             default:
                 printf(RED"Invalid choice. Please try again.\n"RESET);
         }
-    } while (choice != 4);
+    } while (choice != 5);
 }
 void main_menu() {
     int choice;
