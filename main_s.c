@@ -194,6 +194,11 @@ void deleteMovie(){
     return;
 }
 void searchMovie(void){
+     if(head==NULL){
+        printf(RED"NO MOVIES YET !!!!!!"RESET);
+        touch_to_continue();
+        return;
+    }
     char title[100];
     printf("Enter movie title to search: ");
     scanf(" %[^\n]s", title);
@@ -221,6 +226,11 @@ Screening *findScreeningById(Movie *movie, int screeningId) {
     return NULL;
 }
 void addMovieScreening(void) {
+     if(head==NULL){
+        printf(RED"NO MOVIES YET !!!!!!"RESET);
+        touch_to_continue();
+        return;
+    }
     Movie *curr ;
     int movieId;
     printf("Enter movie ID to add screening: ");
@@ -323,6 +333,11 @@ void addMovieScreening(void) {
     return;
     }
 void modifyMovieScreening(void) {
+     if(head==NULL){
+        printf(RED"NO MOVIES YET !!!!!!"RESET);
+        touch_to_continue();
+        return;
+    }
     int movieId, screeningId;
     printf("Enter movie ID to modify screening: ");
     if (!read_int(&movieId)) {
@@ -407,6 +422,11 @@ void modifyMovieScreening(void) {
     }
 }
 void reserveSeat(void) {
+     if(head==NULL){
+        printf(RED"NO MOVIES YET !!!!!!"RESET);
+        touch_to_continue();
+        return;
+    }
     int movieId, screeningId;
     printf("Enter movie ID to reserve seat: ");
     if (!read_int(&movieId)) {
@@ -486,6 +506,11 @@ void display_screening (void){
     touch_to_continue();
 }
 void cancel_reservation(void) {
+     if(head==NULL){
+        printf(RED"NO MOVIES YET !!!!!!"RESET);
+        touch_to_continue();
+        return;
+    }
     int movieId, screeningId;
     printf("Enter movie ID to cancel reservation: ");
     if (!read_int(&movieId)) {
@@ -590,7 +615,7 @@ void display_project(){
     printf("|   sidali benazzouz   G 4   252531613609                                                               |\n");
     printf("|                 GROUP N : 21                                                                          |\n");
     printf("+=======================================================================================================+");
-    Sleep(2000);
+    Sleep(4000);
 }
 void menu_movies_and_screening_mngmnt(void) {
     int choice;
