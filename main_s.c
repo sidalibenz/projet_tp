@@ -114,7 +114,7 @@ void addMovie(void) {
     }
     printf("Enter movie ID: ");
     if (!read_int(&newMovie->id)) {
-        printf(RED"\nInvalid input.\n"RESET);
+        printf(RED"\nInvalid input.(must be integer) \n"RESET);
         free(newMovie);
         touch_to_continue();
         return;
@@ -159,47 +159,40 @@ void display_movies_with_screenings()
 
     if (curr_movie == NULL)
     {
-        printf(RED"No movies available!\n"RESET);
+        printf(RED "No movies available!\n" RESET);
         return;
     }
 
     while (curr_movie != NULL)
     {
-        printf("\nMovie ID: %d\n", curr_movie->id);
-        printf("Title: %s\n", curr_movie->title);
+        printf("\n" BOLD "[%d] %s" RESET "\n", curr_movie->id, curr_movie->title);
 
         Screening *curr_screen = curr_movie->screenings;
 
         if (curr_screen == NULL)
         {
-            printf("  No screenings available.\n");
+            printf("    (no screenings)\n");
         }
 
         while (curr_screen != NULL)
         {
-            printf("  Screening ID: %d\n", curr_screen->id);
-            printf("  Date: %02d/%02d/%04d\n",
-                   curr_screen->date.day,
-                   curr_screen->date.month,
-                   curr_screen->date.year);
-
-            printf("  Time: %02d:%02d\n",
-                   curr_screen->time.hour,
-                   curr_screen->time.min);
-
-            printf("  Available seats: %d/%d\n",
-                   curr_screen->availableSeats,
-                   curr_screen->capacity);
+            printf("    #%-3d %02d/%02d/%04d  %02d:%02d  seats: %d/%d\n",
+                   curr_screen->id,
+                   curr_screen->date.day, curr_screen->date.month, curr_screen->date.year,
+                   curr_screen->time.hour, curr_screen->time.min,
+                   curr_screen->availableSeats, curr_screen->capacity);
 
             curr_screen = curr_screen->next;
         }
 
         curr_movie = curr_movie->next;
     }
+    printf("\n\n");
 }
 void deleteMovie(){
     display_movies_with_screenings();
     if (head == NULL){
+
         touch_to_continue();
         return ;
     }
@@ -244,6 +237,7 @@ void deleteMovie(){
 }
 void searchMovie(void){
      if(head==NULL){
+        printf("no movies yet !!!!");
         touch_to_continue();
         return;
     }
@@ -644,50 +638,76 @@ void cancel_reservation()
            curr_screen->capacity);
     touch_to_continue();
 }
-void display_movies(void) {
+void display_movies_and_their_screening(void) {
     Movie *curr = head;
     if (curr == NULL) {
-        printf(RED"No movies available.\n"RESET);
+        printf(RED "No movies available.\n" RESET);
         touch_to_continue();
         return;
     }
+
     while (curr != NULL) {
-        printf("Movie ID: %d, Title: %s, Genre: %s, Duration: %d minutes\n", curr->id, curr->title, curr->genre, curr->duration);
+        printf("\n" BOLD YELLOW "[%d] %s" RESET "  (%s, %d min)\n",
+               curr->id, curr->title, curr->genre, curr->duration);
+
         Screening *curr_screen = curr->screenings;
         while (curr_screen != NULL) {
-            printf("  Screening ID: %d, Date: %02d/%02d/%04d, Time: %02d:%02d, Available Seats: %d\n",
-                curr_screen->id, curr_screen->date.day, curr_screen->date.month, curr_screen->date.year,
-                curr_screen->time.hour, curr_screen->time.min, curr_screen->availableSeats);
+            const char *color = curr_screen->availableSeats == 0 ? RED
+                              : curr_screen->availableSeats <= 10 ? YELLOW
+                              : GREEN;
+
+            printf("  " CYAN "%s--" RESET " Screening #%d | %02d/%02d/%04d | %02d:%02d | Seats: %s%d" RESET "\n",
+                   curr_screen->next == NULL ? "`" : "|",
+                   curr_screen->id,
+                   curr_screen->date.day, curr_screen->date.month, curr_screen->date.year,
+                   curr_screen->time.hour, curr_screen->time.min,
+                   color, curr_screen->availableSeats);
             curr_screen = curr_screen->next;
         }
         curr = curr->next;
     }
+    printf("\n");
     touch_to_continue();
 }
-void display_screening (void){
+void display_availabale_screening(void){
     Movie *curr_movie = head;
     if (curr_movie == NULL) {
-        printf(RED"No movies available.\n"RESET);
+        printf(RED "No movies available.\n" RESET);
         touch_to_continue();
         return;
     }
-    while(curr_movie !=NULL){
-        printf("MOVIE : %s\n", curr_movie->title);
+
+    printf("\n" BOLD CYAN "================ AVAILABLE SCREENING : ================" RESET "\n");
+
+    while (curr_movie != NULL) {
+        printf("\n" BOLD YELLOW " MOVIE : %s" RESET "\n", curr_movie->title);
+
         Screening *curr_screen = curr_movie->screenings;
         if (curr_screen == NULL) {
-            printf(RED"  No screenings available for this movie.\n"RESET);
+            printf(RED "   No screenings available for this movie.\n" RESET);
         } else {
+            printf("   +------+------------+-------+-------+\n");
+            printf("   | " BOLD "%-4s" RESET " | " BOLD "%-10s" RESET " | " BOLD "%-5s" RESET " | " BOLD "%-5s" RESET " |\n",
+                   "ID", "Date", "Time", "Seats");
+            printf("   +------+------------+-------+-------+\n");
+
             while (curr_screen != NULL) {
-                if(curr_screen->availableSeats > 0){
-                    printf("  Screening ID: %d, Date: %02d/%02d/%04d, Time: %02d:%02d, Available Seats: %d\n",
-                        curr_screen->id, curr_screen->date.day, curr_screen->date.month, curr_screen->date.year,
-                        curr_screen->time.hour, curr_screen->time.min, curr_screen->availableSeats);
+                if (curr_screen->availableSeats > 0) {
+                    printf("   | %-4d | %02d/%02d/%04d | %02d:%02d | %s%-5d" RESET " |\n",
+                           curr_screen->id,
+                           curr_screen->date.day, curr_screen->date.month, curr_screen->date.year,
+                           curr_screen->time.hour, curr_screen->time.min,
+                           curr_screen->availableSeats <= 10 ? YELLOW : GREEN,
+                           curr_screen->availableSeats);
                 }
                 curr_screen = curr_screen->next;
             }
+            printf("   +------+------------+-------+-------+\n");
         }
-        curr_movie=curr_movie->next;
+        curr_movie = curr_movie->next;
     }
+
+    printf("\n");
     touch_to_continue();
 }
 void display_statistics(void) {
@@ -734,20 +754,26 @@ void freeMemory(void) {
     }
 }
 void display_project(){
-    printf("+=======================================================================================================+\n");
-    printf("|                                  People's Democratic Republic of Algeria                              |\n");
-    printf("|                        Ministry of Higher Education and Scientific Research                           |\n");
-    printf("|                    University of Science and Technology Houari Boumediene (USTHB)                     |\n");
-    printf("|                          Module: Algorithms and Data Structures 3 (ASD3)                              |\n");
-    printf("|                                        project n 8 : cinema management                                |\n");
-    printf("|prepared by :                                                                                          |\n");
-    printf("|       sidali benazzouz   G 4   252531613609                                                           |\n");
-    printf("|       sidali benazzouz   G 4   252531613609                                                           |\n");
-    printf("|       sidali benazzouz   G 4   252531613609                                                           |\n");
-    printf("|                 GROUP N : 21                                                                      |\n");
-    printf("+=======================================================================================================+");
+    printf("+===========================================================================================================+\n");
+    printf("|                                  People's Democratic Republic of Algeria                                  |\n");
+    printf("|                        Ministry of Higher Education and Scientific Research                               |\n");
+    printf("|                    University of Science and Technology Houari Boumediene (USTHB)                         |\n");
+    printf("|                          Module: Algorithms and Data Structures 3 (ASD3)                                  |\n");
+    printf("|                                        project n 8 : cinema management                                    |\n");
+    printf("|                                                                                                           |\n");
+    printf("|                                                                                                           |\n");
+    printf("|       prepared by :                                                                                       |\n");
+    printf("|                                                                                                           |\n");
+    printf("|               sidali benazzouz   G 4   252531613609                                                       |\n");
+    printf("|               khelil wassim      G 4   242431454419                                                       |\n");
+    printf("|               selatnia Mohamed   G 4   252531382812                                                       |\n");
+    printf("|                            GROUP N : 21                                                                   |\n");
+    printf("|                                                                                                           |\n");
+    printf("|                                                                                                           |\n");
+    printf("|                                                                                                           |\n");
+    printf("+===========================================================================================================+");
     touch_to_continue();
-} // hadi 7ab nbdlha
+}
 void menu_movies_and_screening_mngmnt(void) {
     int choice;
     do {
@@ -787,8 +813,8 @@ void menu_filter_and_search_movies(void) {
         clear_screen();
         printf(BOLD"\nFILTER AND SEARCH MOVIES\n"RESET);
         printf(CYAN"    |-- 1." RESET " Search Movie by Title\n");
-        printf(CYAN"    |-- 2." RESET " Display All Movies\n");
-        printf(CYAN"    |-- 3." RESET " Display All Screenings\n");
+        printf(CYAN"    |-- 2." RESET " Display All Movies and their screenings\n");
+        printf(CYAN"    |-- 3." RESET " Display availables Screenings\n");
         printf(CYAN"    |-- 4." RESET " Display Statistics\n");
         printf(CYAN"    `-- 5." RESET " Return to Main Menu\n");
         printf("Enter your choice (1-5): ");
@@ -805,10 +831,10 @@ void menu_filter_and_search_movies(void) {
                 searchMovie();
                 break;
             case 2 :
-            display_movies();
+            display_movies_and_their_screening();
             break;
             case 3:
-                display_screening();
+                display_availabale_screening();
                 break;
             case 4:
                 display_statistics();
@@ -844,6 +870,7 @@ void main_menu() {
                 break;
             case 3:
                 printf("Exiting the program.\n");
+                Sleep(3000);
                 freeMemory();
                 exit(0);
             default:
