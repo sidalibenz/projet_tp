@@ -725,6 +725,52 @@ void display_statistics(void) {
     printf("Full screenings: %d\n", count_full_screenings);
     touch_to_continue();
 }
+Movie *sortMoviesByTitle(Movie *head)
+{
+    if (head == NULL || head->next == NULL)
+    {
+        return head;
+    }
+    Movie *temp = head;
+    Movie *sorted = NULL;
+
+    while (temp != NULL)
+    {
+        Movie *current = temp;
+        temp = temp->next;
+
+        if (sorted == NULL || strcmp(current->title, sorted->title) < 0)
+        {
+            current->next = sorted;
+            sorted = current;
+        }
+        else
+        {
+            Movie *temp = sorted;
+            while (temp->next != NULL && strcmp(current->title, temp->next->title) >= 0)
+            {
+                temp = temp->next;
+            }
+            current->next = temp->next;
+            temp->next = current;
+        }
+    }
+
+    return sorted;
+}
+void display_sorted_list(){
+    Movie *sorted;
+    sorted = sortMoviesByTitle(head);
+    if(sorted == NULL){
+        printf(RED"no movies yet !!!"RESET);
+    } 
+    while(sorted!=NULL){
+        printf("\n" BOLD YELLOW "[ID : %d] %s" RESET "  (%s, %d min)\n",
+               sorted->id, sorted->title, sorted->genre, sorted->duration);
+        sorted = sorted->next;
+    }
+    touch_to_continue();
+}
 void freeMemory(void) {
     Movie *curr_movie = head;
     while (curr_movie != NULL) {
@@ -818,7 +864,7 @@ void menu_filter_and_search_movies(void) {
                 searchMovie();
                 break;
             case 2 :
-                // not done yet
+                display_sorted_list();
                 break;
             case 3 :
             display_movies_and_their_screening();
@@ -835,7 +881,7 @@ void menu_filter_and_search_movies(void) {
             default:
                 printf(RED"Invalid choice. Please try again.\n"RESET);
         }
-    } while (choice != 5);
+    } while (choice != 6);
 }
 void main_menu() {
     int choice;
