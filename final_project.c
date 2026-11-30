@@ -52,12 +52,30 @@ void touch_to_continue(){
     }
     _getch();
 }
-int read_int(int *out) {
-    if (scanf("%d", out) == 1)
-        return 1;
+void clear_buffer(void) {
     int c;
-    while ((c = getchar()) != '\n' && c != EOF);   // discard bad input
-    return 0;
+    while ((c = getchar()) != '\n' && c != EOF);   // discard the rest of the line
+}
+int rest_of_line_is_blank(void) {
+    int c, blank = 1;
+    while ((c = getchar()) != '\n' && c != EOF) {
+        if (c != ' ' && c != '\t' && c != '\r') blank = 0;   // e.g. the "s" in "1s"
+    }
+    return blank;
+}
+int read_int(int *out) {
+    if (scanf("%d", out) != 1) {
+        clear_buffer();
+        return 0;
+    }
+    return rest_of_line_is_blank();   // "1s" or "5 abc" is rejected
+}
+int read_time(int *hour, int *min) {
+    if (scanf("%d:%d", hour, min) != 2) {
+        clear_buffer();
+        return 0;
+    }
+    return rest_of_line_is_blank();
 }
 Movie *findMovieById(int id) {
     Movie *curr = head;
@@ -123,9 +141,11 @@ void addMovie(void) {
             return;
         }
     printf("Enter movie title: ");
-    scanf(" %[^\n]s", newMovie->title);
+    scanf(" %99[^\n]", newMovie->title);
+    clear_buffer();
     printf("Enter movie genre: ");
-    scanf(" %[^\n]s", newMovie->genre);
+    scanf(" %49[^\n]", newMovie->genre);
+    clear_buffer();
     printf("Enter movie duration (minutes): ");
     if (!read_int(&newMovie->duration)) {
         printf(RED"\nInvalid input.\n"RESET);
@@ -228,27 +248,36 @@ void deleteMovie(){
     touch_to_continue();
     return;
 }
+void to_lower_copy(const char *src, char *dst) {
+    int i = 0;
+    for (; src[i] != '\0'; i++) {
+        dst[i] = (src[i] >= 'A' && src[i] <= 'Z') ? src[i] + 32 : src[i];
+    }
+    dst[i] = '\0';
+}
 void searchMovie(void){
-     if(head==NULL){
-        printf("no movies yet !!!!");
+    if(head==NULL){
+        printf(RED"no movies yet !!!!\n"RESET);
         touch_to_continue();
         return;
     }
-    char title[100];
+    char title[100], query[100], current[100];
     printf("Enter movie title to search: ");
-    scanf(" %[^\n]s", title);
+    scanf(" %99[^\n]", title);
+    clear_buffer();
+    to_lower_copy(title, query);
+    int found = 0;
     Movie *curr = head;
     while(curr!=NULL){
-        if (strcmp(strlwr(curr->title), strlwr(title)) == 0) {
+        to_lower_copy(curr->title, current);
+        if (strstr(current, query) != NULL) {
             printf(GREEN"Movie found: ID=%d, Title=%s, Genre=%s, Duration=%d minutes\n"RESET, curr->id, curr->title, curr->genre, curr->duration);
-            touch_to_continue();
-            return;
+            found++;
         }
         curr = curr->next;
     }
-    printf(RED"Movie not found !!!\n"RESET);
+    if (found == 0) printf(RED"Movie not found !!!\n"RESET);
     touch_to_continue();
-    return;
 }
 Screening *findScreeningById(Movie *movie, int screeningId) {
     Screening *curr = movie->screenings;
@@ -339,9 +368,7 @@ void addMovieScreening(void) {
         return;
         }
     printf("Enter screening time (HH:MM): ");
-    if (scanf("%d:%d", &newScreening->time.hour, &newScreening->time.min) != 2) {
-        int c;
-        while ((c = getchar()) != '\n' && c != EOF);
+    if (!read_time(&newScreening->time.hour, &newScreening->time.min)) {
         printf(RED"Invalid input.\n"RESET);
         free(newScreening);
         touch_to_continue();
@@ -389,8 +416,6 @@ void addMovieScreening(void) {
     return;
     }
 void modifyMovieScreening(void) {
-    printf("Modify Movie Screening\n");
-    printf("----------------------\n");
     display_movies_with_screenings();
      if(head==NULL){
         touch_to_continue();
@@ -467,9 +492,7 @@ void modifyMovieScreening(void) {
                 if (choice == 2) {
                     Time new_time;
                     printf("Enter new screening time (HH:MM): ");
-                    if (scanf("%d:%d", &new_time.hour, &new_time.min) != 2) {
-                        int c;
-                        while ((c = getchar()) != '\n' && c != EOF);
+                    if (!read_time(&new_time.hour, &new_time.min)) {
                         printf(RED"Invalid input.\n"RESET);
                         touch_to_continue();
                         return;
@@ -569,7 +592,11 @@ void cancel_reservation()
     int movie_id, screening_id, seats;
 
     printf("Enter movie ID: ");
-    scanf("%d", &movie_id);
+    if (!read_int(&movie_id)) {
+        printf(RED"Invalid input.\n"RESET);
+        touch_to_continue();
+        return;
+    }
 
     Movie *curr_movie = findMovieById(movie_id);
 
@@ -581,7 +608,11 @@ void cancel_reservation()
     }
 
     printf("Enter screening ID: ");
-    scanf("%d", &screening_id);
+    if (!read_int(&screening_id)) {
+        printf(RED"Invalid input.\n"RESET);
+        touch_to_continue();
+        return;
+    }
 
     Screening *curr_screen = findScreeningById(curr_movie, screening_id);
 
@@ -663,7 +694,6 @@ void display_availabale_screening(void){
         return;
     }
 
-    printf("\n" BOLD CYAN "================ AVAILABLE SCREENING : ================" RESET "\n");
 
     while (curr_movie != NULL) {
         printf("\n" BOLD YELLOW " MOVIE : %s" RESET "\n", curr_movie->title);
@@ -725,6 +755,12 @@ void display_statistics(void) {
     printf("Full screenings: %d\n", count_full_screenings);
     touch_to_continue();
 }
+int compare_titles(const char *a, const char *b) {
+    char la[100], lb[100];
+    to_lower_copy(a, la);
+    to_lower_copy(b, lb);
+    return strcmp(la, lb);
+}
 Movie *sortMoviesByTitle(Movie *head)
 {
     if (head == NULL || head->next == NULL)
@@ -739,7 +775,7 @@ Movie *sortMoviesByTitle(Movie *head)
         Movie *current = temp;
         temp = temp->next;
 
-        if (sorted == NULL || strcmp(current->title, sorted->title) < 0)
+        if (sorted == NULL || compare_titles(current->title, sorted->title) < 0)
         {
             current->next = sorted;
             sorted = current;
@@ -747,7 +783,7 @@ Movie *sortMoviesByTitle(Movie *head)
         else
         {
             Movie *temp = sorted;
-            while (temp->next != NULL && strcmp(current->title, temp->next->title) >= 0)
+            while (temp->next != NULL && compare_titles(current->title, temp->next->title) >= 0)
             {
                 temp = temp->next;
             }
@@ -759,8 +795,8 @@ Movie *sortMoviesByTitle(Movie *head)
     return sorted;
 }
 void display_sorted_list(){
-    Movie *sorted;
-    sorted = sortMoviesByTitle(head);
+    head = sortMoviesByTitle(head);
+    Movie *sorted = head;
     if(sorted == NULL){
         printf(RED"no movies yet !!!"RESET);
     } 
@@ -785,6 +821,20 @@ void freeMemory(void) {
         free(temp_movie);
     }
 }
+void loading_bar(const char *message) {
+    const int width = 30;
+    if (message != NULL) printf(BOLD CYAN "%s" RESET "\n\n", message);
+    for (int i = 0; i <= width; i++) {
+        printf("\r[" GREEN);
+        for (int j = 0; j < i; j++) putchar('#');
+        printf(RESET);
+        for (int j = i; j < width; j++) putchar('-');
+        printf("] %3d%%", i * 100 / width);
+        fflush(stdout);
+        Sleep(40);
+    }
+    printf("\n");
+}
 void display_project(){
     printf("+===========================================================================================================+\n");
     printf("|                                  People's Democratic Republic of Algeria                                  |\n");
@@ -806,6 +856,9 @@ void display_project(){
     printf("+===========================================================================================================+");
     touch_to_continue();
 }
+void print_header(const char *title) {
+    printf(BOLD CYAN "=== %s ===" RESET "\n\n", title);
+}
 void menu_movies_and_screening_mngmnt(void) {
     int choice;
     do {
@@ -820,20 +873,19 @@ void menu_movies_and_screening_mngmnt(void) {
         printf(CYAN"    `-- 7." RESET " Return to main menu\n");
         printf("Enter your choice (1-7): ");
  
-        if (scanf("%d", &choice) != 1) {
-            while (getchar() != '\n');   // discard bad input
+        if (!read_int(&choice)) {
             choice = 0;
             printf(RED"Invalid input.\n"RESET);
             continue;
         }
         clear_screen();
         switch (choice) {
-            case 1: addMovie(); break;
-            case 2: deleteMovie(); break;
-            case 3: addMovieScreening(); break;
-            case 4: modifyMovieScreening(); break;
-            case 5: reserveSeat(); break;
-            case 6: cancel_reservation(); break;
+            case 1: print_header("Add Movie"); addMovie(); break;
+            case 2: print_header("Delete Movie"); deleteMovie(); break;
+            case 3: print_header("Add Screening"); addMovieScreening(); break;
+            case 4: print_header("Modify Screening"); modifyMovieScreening(); break;
+            case 5: print_header("Reserve Seats"); reserveSeat(); break;
+            case 6: print_header("Cancel Reservation"); cancel_reservation(); break;
             case 7: printf("Returning to main menu.\n"); break;
             default: printf(RED"Invalid choice.\n"RESET);
         }
@@ -852,8 +904,7 @@ void menu_filter_and_search_movies(void) {
         printf(CYAN"    `-- 6." RESET " Return to Main Menu\n");
         printf("Enter your choice (1-6): ");
  
-        if (scanf("%d", &choice) != 1) {
-            while (getchar() != '\n');
+        if (!read_int(&choice)) {
             choice = 0;
             printf(RED"Invalid input.\n"RESET);
             continue;
@@ -861,19 +912,19 @@ void menu_filter_and_search_movies(void) {
         clear_screen();
         switch (choice) {
             case 1:
-                searchMovie();
+                print_header("Search Movie by Title"); searchMovie();
                 break;
             case 2 :
-                display_sorted_list();
+                print_header("Movies Sorted by Title"); display_sorted_list();
                 break;
             case 3 :
-            display_movies_and_their_screening();
+            print_header("All Movies and Screenings"); display_movies_and_their_screening();
             break;
             case 4:
-                display_availabale_screening();
+                print_header("Available Screenings"); display_availabale_screening();
                 break;
             case 5:
-                display_statistics();
+                print_header("Statistics"); display_statistics();
                 break;
             case 6:
                 printf("Returning to main menu.\n");
@@ -905,8 +956,7 @@ void main_menu() {
                 menu_filter_and_search_movies();
                 break;
             case 3:
-                printf("Exiting the program.\n");
-                Sleep(3000);
+                loading_bar("Freeing memory and exiting...");
                 freeMemory();
                 exit(0);
             default:
@@ -915,6 +965,9 @@ void main_menu() {
     } while (1);
 }
 int main(void) {
+    clear_screen();
+    loading_bar("Loading Cinema Management...");
+    clear_screen();
     display_project();
     main_menu();
     return 0;
