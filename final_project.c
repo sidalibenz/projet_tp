@@ -204,12 +204,12 @@ void display_movies_with_screenings()
     printf("\n\n");
 }
 void deleteMovie(){
-    display_movies_with_screenings();
     if (head == NULL){
-
+        printf(RED"Error: No movies have been added yet.\n"RESET);
         touch_to_continue();
         return ;
     }
+    display_movies_with_screenings();
     int id;
     printf("Enter movie ID to delete: ");
     if (!read_int(&id)) {
@@ -527,12 +527,12 @@ void modifyMovieScreening(void) {
     }
 }
 void reserveSeat(void) {
-    display_movies_with_screenings();
      if(head==NULL){
         printf(RED"Error: No movies are available.\n"RESET);
         touch_to_continue();
         return;
     }
+    display_movies_with_screenings();
     int movieId, screeningId;
     printf("Enter movie ID to reserve seat: ");
     if (!read_int(&movieId)) {
