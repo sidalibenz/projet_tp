@@ -33,13 +33,6 @@ Movies (singly linked list)
 - **Windows** (the code uses `conio.h` and `windows.h`)
 - A C compiler such as GCC (MinGW)
 
-### Build and run
-
-```bash
-gcc main_s.c -o cinema
-./cinema
-```
-
 ## Usage
 
 Run the program and choose an option from the main menu:
@@ -48,7 +41,7 @@ Run the program and choose an option from the main menu:
 
 ```
 projet_tp/
-├── main_s.c      # Source code
+├── final_project..c      # Source code
 └── README.md
 ```
 
